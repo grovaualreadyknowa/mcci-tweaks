@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.caden.mccitweaks.fishingprogress.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "FishingProgressItemStackMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

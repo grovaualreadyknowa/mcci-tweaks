@@ -9,8 +9,18 @@ plugins {
 group = project.maven_group
 version = project.mod_version
 
+def targets = [
+    '26.2': [fabricApi: '0.161.0+26.2', loader: '0.19.5', modMenu: '20.0.1', packFormat: '88, 0'],
+    '26.3': [fabricApi: '0.166.2+26.3', loader: '0.20.1', modMenu: '21.0.1', packFormat: '97, 1']
+]
+def minecraftVersion = project.minecraft_version
+def target = targets[minecraftVersion]
+if (target == null) {
+    throw new GradleException("Unsupported Minecraft version: ${minecraftVersion}")
+}
+
 base {
-    archivesName = project.archives_base_name
+    archivesName = "mcci-tweaks+${minecraftVersion}"
 }
 
 tasks.withType(AbstractArchiveTask).configureEach {
@@ -30,11 +40,11 @@ repositories {
 }
 
 dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    implementation "net.fabricmc:fabric-loader:${target.loader}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
     implementation "net.fabricmc:fabric-language-kotlin:${project.fabric_kotlin_version}"
-    compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}") {
+    compileOnly("com.terraformersmc:modmenu:${target.modMenu}") {
         transitive = false
     }
 
@@ -65,15 +75,17 @@ tasks.withType(Test).configureEach {
 }
 
 processResources {
-    inputs.property "version", project.version
-    inputs.property "commands_enabled", "false"
-    inputs.property "fabric_kotlin_version", project.fabric_kotlin_version
-    filesMatching(["fabric.mod.json", "mcci_tweaks_build.properties"]) {
-        expand(
-            "version": project.version,
-            "commands_enabled": "false",
-            "fabric_kotlin_version": project.fabric_kotlin_version
-        )
+    def resourceProperties = [
+        version: project.version,
+        commands_enabled: "false",
+        fabric_kotlin_version: project.fabric_kotlin_version,
+        minecraft_version: minecraftVersion,
+        loader_version: target.loader,
+        resource_pack_format: target.packFormat
+    ]
+    inputs.properties resourceProperties
+    filesMatching(["fabric.mod.json", "mcci_tweaks_build.properties", "resourcepacks/no_flash_discovery/pack.mcmeta"]) {
+        expand(resourceProperties)
     }
 }
 
@@ -84,7 +96,7 @@ jar {
 publishing {
     publications {
         mavenJava(MavenPublication) {
-            artifactId = project.archives_base_name
+            artifactId = base.archivesName.get()
             from components.java
         }
     }

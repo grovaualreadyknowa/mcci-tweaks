@@ -1,16 +1,19 @@
 package dev.caden.mccitweaks
 
+import com.google.common.collect.ImmutableList
 import com.fishingmod.FishingModClient
 import com.fishingmod.FishingModConfig
 import com.fishingmod.FishingModConfigStore
 import dev.caden.mccitweaks.chat.ChatConfigSection
 import dev.caden.mccitweaks.chat.ChatSeparator
+import dev.caden.mccitweaks.fishingprogress.FishingProgressConfigSection
 import dev.caden.mccitweaks.materialmarket.MaterialMarketConfigSection
 import dev.caden.mccitweaks.ui.ConfigList
 import dev.caden.mccitweaks.ui.CycleWidget
 import dev.caden.mccitweaks.ui.ToggleWidget
 import dev.caden.mccnoflash.FlashMode
 import dev.caden.mccnoflash.MccNoFlashState
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.tabs.GridLayoutTab
@@ -32,12 +35,14 @@ class McciTweaksConfigScreen(private val parent: Screen?) : Screen(Component.lit
     private val automation = config.automation
     private val noFlash = MccNoFlashState.get().config().apply { ensureDefaults() }
     private val materialMarket = config.materialMarket
+    private val fishingProgress = config.fishingProgress
     private val chat = config.chat
 
     // Edits are applied to the live config objects; Cancel restores these copies.
     private val automationSnapshot = automation.copy()
     private val noFlashSnapshot = noFlash.copy()
     private val materialMarketSnapshot = materialMarket.copy()
+    private val fishingProgressSnapshot = fishingProgress.copy()
     private val chatSnapshot = chat.copy()
 
     private val tabs = ArrayList<Tab>()
@@ -59,11 +64,10 @@ class McciTweaksConfigScreen(private val parent: Screen?) : Screen(Component.lit
         tabs += ConfigTab(Component.literal("Fishtance"), buildAutomationList())
         tabs += ConfigTab(Component.literal("No Flash"), buildNoFlashList())
         tabs += ConfigTab(Component.literal("Material Market"), buildMaterialMarketList())
+        tabs += ConfigTab(Component.literal("Fishing Progress"), buildFishingProgressList())
         tabs += ConfigTab(Component.literal("Chat"), buildChatList())
 
-        val tabBar = MenuTabBar.builder(tabManager, width)
-            .addTabs(*tabs.toTypedArray())
-            .build()
+        val tabBar = ConfigTabBar(width, font, tabManager, ImmutableList.copyOf(tabs))
         tabNavigationBar = tabBar
         addRenderableWidget(tabBar)
 
@@ -194,6 +198,11 @@ class McciTweaksConfigScreen(private val parent: Screen?) : Screen(Component.lit
         refresh()
     }
 
+    private fun buildFishingProgressList(): ConfigList = newList().apply {
+        FishingProgressConfigSection.addTo(this, fishingProgress, font)
+        refresh()
+    }
+
     private fun buildChatList(): ConfigList = newList().apply {
         ChatConfigSection.addTo(this, chat)
         refresh()
@@ -201,14 +210,17 @@ class McciTweaksConfigScreen(private val parent: Screen?) : Screen(Component.lit
 
     private fun saveAndClose() {
         materialMarket.apiKey = materialMarket.apiKey.trim()
+        fishingProgress.apiKey = fishingProgress.apiKey.trim()
         automation.applyDefaults()
         noFlash.ensureDefaults()
         materialMarket.applyDefaults()
+        fishingProgress.applyDefaults()
         chat.applyDefaults()
 
         config.automation = automation
         config.noFlash = noFlash
         config.materialMarket = materialMarket
+        config.fishingProgress = fishingProgress
         config.chat = chat
         McciTweaksConfigStore.save(config)
         FishingModConfigStore.saveConfig(automation)
@@ -222,8 +234,10 @@ class McciTweaksConfigScreen(private val parent: Screen?) : Screen(Component.lit
         automation.copyFrom(automationSnapshot)
         noFlash.copyFrom(noFlashSnapshot)
         materialMarket.copyFrom(materialMarketSnapshot)
+        fishingProgress.copyFrom(fishingProgressSnapshot)
         chat.copyFrom(chatSnapshot)
         MaterialMarketConfigSection.notifyApiKeyChanged()
+        FishingProgressConfigSection.notifyApiKeyChanged()
         ChatSeparator.refreshChat()
         close()
     }
@@ -234,6 +248,28 @@ class McciTweaksConfigScreen(private val parent: Screen?) : Screen(Component.lit
 
     override fun onClose() {
         saveAndClose()
+    }
+
+    private class ConfigTabBar(
+        screenWidth: Int,
+        private val font: Font,
+        tabManager: TabManager,
+        tabs: ImmutableList<Tab>
+    ) : MenuTabBar(
+        0, 0, screenWidth, 24, tabManager,
+        ImmutableList.copyOf(tabs.map { MenuTabButton(tabManager, it, 0, 24) }),
+        tabs
+    ) {
+        override fun arrangeElements(screenWidth: Int) {
+            width = screenWidth
+            val labelWidths = tabButtons.map { font.width(it.message) }
+            val padding = ((screenWidth - labelWidths.sum() - 8) / tabButtons.size).coerceIn(4, 24)
+            tabButtons.zip(labelWidths).forEach { (button, labelWidth) ->
+                button.width = labelWidth + padding
+            }
+            layout.arrangeElements()
+            layout.setX(((screenWidth - layout.width) / 2).coerceAtLeast(0))
+        }
     }
 
     private inner class ConfigTab(title: Component, val list: ConfigList) : GridLayoutTab(title) {

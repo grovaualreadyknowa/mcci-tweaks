@@ -13,7 +13,7 @@
     "sources": "https://github.com/grovaualreadyknowa/mcci-tweaks",
     "issues": "https://github.com/grovaualreadyknowa/mcci-tweaks/issues"
   },
-  "license": "MIT",
+  "license": "LGPL-3.0-only",
   "environment": "client",
   "entrypoints": {
     "main": [
@@ -30,12 +30,13 @@
     "mcci_tweaks.automation.mixins.json",
     "mcci_tweaks.no_flash.mixins.json",
     "mcci_tweaks.material_market.mixins.json",
+    "mcci_tweaks.fishing_progress.mixins.json",
     "mcci_tweaks.chat.mixins.json"
   ],
   "depends": {
-    "minecraft": "26.3",
+    "minecraft": "${minecraft_version}",
     "java": ">=25",
-    "fabricloader": ">=0.20.1",
+    "fabricloader": ">=${loader_version}",
     "fabric-api": "*",
     "fabric-language-kotlin": ">=${fabric_kotlin_version}"
   },
